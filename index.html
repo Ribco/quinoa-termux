@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101018">
+<title>Quinoa Termux — Quinoa Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101018;color:#f5f5fa;font-family:Arial,sans-serif;line-height:1.6}
+main{max-width:900px;margin:auto;padding:70px 22px}
+.tag{color:#a99aff;font-size:13px;letter-spacing:2px;font-weight:bold}
+h1{font-size:clamp(42px,8vw,68px);line-height:1.1;margin:18px 0}
+p{color:#aaaaba}
+.hero{margin-bottom:55px}
+.panel{background:#191923;border:1px solid #30303d;border-radius:16px;padding:24px;margin:20px 0}
+.command{background:#101018;padding:16px;border-radius:10px;overflow-wrap:anywhere;color:#c7baff;font-family:monospace}
+button{background:#7865ed;color:white;border:0;padding:12px 18px;border-radius:9px;font-weight:bold;margin-top:12px;cursor:pointer}
+h2{font-size:23px}
+a{color:#b4a6ff}
+footer{border-top:1px solid #30303d;margin-top:60px;padding-top:25px;color:#777789;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+<div class="tag">QUINOA STUDIO PRESENTS</div>
+<h1>Quinoa Termux<span style="color:#9682ff">.</span></h1>
+<p>A collection of useful command-line utilities made for Termux.</p>
+</section>
+
+<section class="panel">
+<div class="tag">LATEST RELEASE · 1.0.0</div>
+<h2>Get started</h2>
+<p>Install Quinoa Termux directly from our official APT repository.</p>
+<div class="command" id="install">mkdir -p "$PREFIX/etc/apt/keyrings" && curl -fsSL https://ribco.github.io/quinoa-termux/quinoa-termux.gpg -o "$PREFIX/etc/apt/keyrings/quinoa-termux.gpg" && echo "deb [signed-by=$PREFIX/etc/apt/keyrings/quinoa-termux.gpg] https://ribco.github.io/quinoa-termux termux extras" > "$PREFIX/etc/apt/sources.list.d/quinoa-termux.list" && apt update && apt install quinoa-termux</div>
+<button onclick="copyInstall()">Copy installation command</button>
+<p id="status"></p>
+</section>
+
+<section>
+<h2>What's included?</h2>
+<div class="panel">
+<strong>qtn help</strong><p>View available commands and usage.</p>
+<strong>qtn info</strong><p>View package information.</p>
+<strong>qtn doctor</strong><p>Check your Termux environment.</p>
+<strong>qtn update</strong><p>Update package information.</p>
+<strong>qtn cleanup</strong><p>Clean package cache files.</p>
+<strong>qtn version</strong><p>Display the installed version.</p>
+</div>
+</section>
+
+<section>
+<h2>Requirements</h2>
+<div class="panel">
+<p>• Termux</p>
+<p>• Internet connection</p>
+<p>• APT package manager</p>
+</div>
+</section>
+
+<footer>
+<strong>Quinoa Studio</strong>
+<p>Quinoa Termux 1.0.0 · Licensed under MIT</p>
+<a href="https://github.com/Ribco/quinoa-termux">GitHub repository</a>
+</footer>
+</main>
+<script>
+function copyInstall(){
+const command=document.getElementById('install').innerText;
+navigator.clipboard.writeText(command).then(()=>{
+document.getElementById('status').innerText='Copied to clipboard!';
+}).catch(()=>{
+document.getElementById('status').innerText='Copy unavailable. Select the command manually.';
+});
+}
+</script>
+</body>
+</html>
