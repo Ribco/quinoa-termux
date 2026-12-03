@@ -11,7 +11,7 @@ Useful command-line utilities for Termux.
 ## Installation
 Download the latest DEB package:
 
-dpkg -i quinoa-termux_1.0.0_all.deb
+dpkg -i quinoa-termux_1.1.0_all.deb
 
 ## Commands
 - qtn help
