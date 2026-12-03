@@ -1,60 +1,310 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-VERSION="1.0.0"
+VERSION="1.1.0"
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    GREEN='\033[32m'
+    RED='\033[31m'
+    YELLOW='\033[33m'
+    CYAN='\033[36m'
+    RESET='\033[0m'
+else
+    GREEN='' RED='' YELLOW='' CYAN='' RESET=''
+fi
+
+ok()   { printf "${GREEN}[OK]${RESET} %s\n" "$*"; }
+fail() { printf "${RED}[FAIL]${RESET} %s\n" "$*"; }
+info() { printf "${CYAN}[INFO]${RESET} %s\n" "$*"; }
+
+json_escape() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
 
 show_help() {
     echo "Quinoa Termux v$VERSION"
     echo
-    echo "Usage: qtn <command>"
+    echo "Usage: qtn <command> [options]"
     echo
-    echo "Commands:"
-    echo "  help       Show this help"
-    echo "  info       Show device information"
-    echo "  doctor     Check Termux environment"
-    echo "  update     Update packages"
-    echo "  cleanup    Clean package cache"
-    echo "  version    Show version"
+    echo "GENERAL"
+    echo "  help          Show help"
+    echo "  info          Package information"
+    echo "  version       Show version"
+    echo "  doctor        Environment diagnostics"
+    echo "  update        Update packages"
+    echo "  cleanup       Clean package cache"
+    echo
+    echo "SYSTEM"
+    echo "  system        System overview (--json supported)"
+    echo "  storage       Storage usage"
+    echo "  battery       Battery information"
+    echo "  cpu           CPU information"
+    echo "  memory        RAM usage"
+    echo "  uptime        Device uptime"
+    echo "  date          Current date and time"
+    echo "  arch          Device architecture"
+    echo "  env           Environment information"
+    echo "  permissions   Permission checks"
+    echo
+    echo "NETWORK"
+    echo "  network       Connectivity check"
+    echo "  ip            IP addresses"
+    echo "  dns           DNS configuration"
+    echo "  wifi          Wi-Fi information"
+    echo "  ports         Listening ports"
+    echo
+    echo "PACKAGES"
+    echo "  packages      Installed package count"
+    echo "  installed     List installed packages"
+    echo "  search NAME   Search packages"
+    echo "  repos         Configured repositories"
+    echo
+    echo "PROCESS"
+    echo "  processes     Running processes"
+    echo
+    echo "EXAMPLES"
+    echo "  qtn doctor"
+    echo "  qtn search python"
+    echo "  qtn system --json"
+    echo "  qtn storage"
+}
+
+system_info() {
+    local device android api arch kernel
+
+    device="$(getprop ro.product.manufacturer) $(getprop ro.product.model)"
+    android="$(getprop ro.build.version.release)"
+    api="$(getprop ro.build.version.sdk)"
+    arch="$(uname -m)"
+    kernel="$(uname -r)"
+
+    if [ "${1:-}" = "--json" ]; then
+        printf '{\n'
+        printf '  "version": "%s",\n' "$VERSION"
+        printf '  "device": "%s",\n' "$(json_escape "$device")"
+        printf '  "android": "%s",\n' "$(json_escape "$android")"
+        printf '  "api": "%s",\n' "$(json_escape "$api")"
+        printf '  "architecture": "%s",\n' "$(json_escape "$arch")"
+        printf '  "kernel": "%s"\n' "$(json_escape "$kernel")"
+        printf '}\n'
+    else
+        echo "=== System Overview ==="
+        echo "Device: $device"
+        echo "Android: ${android:-Unknown}"
+        echo "Android API: ${api:-Unknown}"
+        echo "Architecture: $arch"
+        echo "Kernel: $kernel"
+        echo "Hostname: $(hostname)"
+    fi
 }
 
 case "${1:-help}" in
     help|-h|--help)
         show_help
         ;;
+
     version|-v|--version)
         echo "Quinoa Termux v$VERSION"
         ;;
+
     info)
         echo "=== Quinoa Termux ==="
         echo "Version: $VERSION"
         echo "Architecture: $(uname -m)"
-        echo "Android: $(getprop ro.build.version.release 2>/dev/null || echo Unknown)"
-        echo "Termux prefix: $PREFIX"
+        echo "Termux prefix: ${PREFIX:-Unknown}"
+        echo "Project: https://github.com/Ribco/quinoa-termux"
         ;;
+
     doctor)
         echo "=== Quinoa Doctor ==="
-
-        for cmd in bash pkg dpkg; do
+        for cmd in bash pkg dpkg apt curl; do
             if command -v "$cmd" >/dev/null 2>&1; then
-                echo "[OK] $cmd"
+                ok "$cmd is available"
             else
-                echo "[MISSING] $cmd"
+                fail "$cmd is missing"
             fi
         done
-
-        echo "Prefix: ${PREFIX:-Unknown}"
+        if [ -d "${PREFIX:-/nonexistent}" ]; then
+            ok "Termux prefix exists"
+        else
+            fail "Termux prefix not found"
+        fi
         echo "Doctor check complete!"
         ;;
+
     update)
-        echo "Updating Termux packages..."
+        command -v pkg >/dev/null 2>&1 || {
+            fail "pkg is unavailable."
+            exit 1
+        }
+        info "Updating package lists..."
         pkg update
         ;;
+
     cleanup)
-        echo "Cleaning package cache..."
-        apt clean
-        echo "Cleanup complete!"
+        command -v apt >/dev/null 2>&1 || {
+            fail "apt is unavailable."
+            exit 1
+        }
+        info "Cleaning package cache..."
+        apt clean && ok "Cleanup complete!"
         ;;
+
+    system)
+        system_info "${2:-}"
+        ;;
+
+    storage)
+        echo "=== Storage Usage ==="
+        df -h "$HOME" | awk 'NR == 1 || !seen[$NF]++'
+        ;;
+
+    battery)
+        if command -v termux-battery-status >/dev/null 2>&1; then
+            termux-battery-status
+        else
+            info "Install Termux:API and the Termux:API package for battery information."
+        fi
+        ;;
+
+    cpu)
+        echo "=== CPU Information ==="
+        echo "Architecture: $(uname -m)"
+        echo "CPU cores: $(grep -c '^processor' /proc/cpuinfo)"
+        grep -m 1 -E 'model name|Hardware|Processor' /proc/cpuinfo || true
+        ;;
+
+    memory)
+        echo "=== Memory Usage ==="
+        awk '
+        /MemTotal:/ {total=$2}
+        /MemAvailable:/ {available=$2}
+        END {
+            if (total > 0) {
+                printf "Total: %.2f MB\n", total/1024
+                printf "Available: %.2f MB\n", available/1024
+                printf "Used: %.2f MB\n", (total-available)/1024
+            } else {
+                print "Memory information unavailable."
+            }
+        }' /proc/meminfo
+        ;;
+
+    network)
+        echo "=== Network Check ==="
+        if curl -IsS --max-time 5 https://example.com >/dev/null 2>&1; then
+            ok "Internet connection available"
+        else
+            fail "Internet connection unavailable"
+            exit 1
+        fi
+        ;;
+
+    ip)
+        echo "=== IP Addresses ==="
+        if command -v ip >/dev/null 2>&1; then
+            ip -brief address
+        else
+            info "Install iproute2 for IP information."
+        fi
+        ;;
+
+    dns)
+        echo "=== DNS Configuration ==="
+        getprop | grep -E '\[net\.dns[0-9]+\]' || info "No DNS properties found."
+        ;;
+
+    wifi)
+        if command -v termux-wifi-connectioninfo >/dev/null 2>&1; then
+            termux-wifi-connectioninfo
+        else
+            info "Termux:API is required for Wi-Fi information."
+        fi
+        ;;
+
+    processes)
+        echo "=== Running Processes ==="
+        ps -A
+        ;;
+
+    uptime)
+        uptime
+        ;;
+
+    date)
+        date
+        ;;
+
+    arch)
+        echo "Device architecture: $(uname -m)"
+        echo "Package architecture: $(dpkg --print-architecture)"
+        ;;
+
+    env)
+        echo "=== Environment ==="
+        echo "HOME: ${HOME:-Unknown}"
+        echo "PREFIX: ${PREFIX:-Unknown}"
+        echo "SHELL: ${SHELL:-Unknown}"
+        echo "TERM: ${TERM:-Unknown}"
+        echo "LANG: ${LANG:-Unknown}"
+        ;;
+
+    permissions)
+        echo "=== Termux Permissions ==="
+        if [ -d "$HOME/storage/shared" ]; then
+            ok "Shared storage accessible"
+        else
+            info "Shared storage not configured"
+            echo "Run termux-setup-storage if needed."
+        fi
+        if command -v termux-battery-status >/dev/null 2>&1; then
+            ok "Termux:API commands available"
+        else
+            info "Termux:API commands unavailable"
+        fi
+        ;;
+
+    packages)
+        count="$(dpkg-query -W -f='${binary:Package}\n' 2>/dev/null | wc -l)"
+        echo "Installed packages: $count"
+        ;;
+
+    installed)
+        dpkg-query -W -f='${binary:Package}\t${Version}\n' 2>/dev/null
+        ;;
+
+    search)
+        shift
+        if [ $# -eq 0 ]; then
+            fail "Usage: qtn search <package>"
+            exit 1
+        fi
+        pkg search "$@"
+        ;;
+
+    ports)
+        if command -v ss >/dev/null 2>&1; then
+            ss -tuln
+        else
+            info "Install iproute2 to inspect listening ports."
+        fi
+        ;;
+
+    repos)
+        echo "=== APT Repositories ==="
+        found=0
+        for file in "$PREFIX/etc/apt/sources.list" "$PREFIX"/etc/apt/sources.list.d/*.list; do
+            if [ -f "$file" ]; then
+                found=1
+                echo
+                echo "--- $file ---"
+                cat "$file"
+            fi
+        done
+        [ "$found" -eq 1 ] || info "No repository list files found."
+        ;;
+
     *)
-        echo "Unknown command: $1"
+        fail "Unknown command: $1"
         echo "Run 'qtn help' for available commands."
         exit 1
         ;;
