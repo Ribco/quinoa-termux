@@ -1,0 +1,8 @@
+Package: quinoa-termux
+Version: 1.0.0
+Architecture: all
+Maintainer: Quinoa Studio
+Description: A collection of useful utilities for Termux.
+Section: utils
+Priority: optional
+Depends: bash, coreutils
