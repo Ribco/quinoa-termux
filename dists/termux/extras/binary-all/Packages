@@ -1,0 +1,15 @@
+Package: quinoa-termux
+Version: 1.0.0
+Architecture: all
+Maintainer: Quinoa Studio
+Description: A collection of useful utilities for Termux.
+Section: utils
+Priority: optional
+Depends: bash, coreutils
+Filename: dists/termux/extras/binary-all/quinoa-termux_1.0.0_all.deb
+Size: 1404
+MD5Sum: 7e91ac238c35a3ac0341d746933b74cb
+SHA1: 7ab17b6d445bb863115c606fd37c472b880c2593
+SHA256: d2bc5f4880936a5dd947aae4a0c58c2f1c674734bf1f2258c418bd13d0edf317
+SHA512: 038299cf3e4b631573afce2d2dcc4757e07185e1ca6f468157c0c31b7e7a128182c7713e7ed1e59710b5951842476364b9f5ae9a5abfd6fd6ee4a3d2b2b0e216
+
